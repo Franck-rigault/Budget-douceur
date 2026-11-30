@@ -152,7 +152,7 @@ footer{font-size:12.5px;color:var(--muted);display:grid;gap:10px;padding-top:4px
 .sheet h3{margin:0;font:italic 24px var(--f-display)}
 .f{display:grid;gap:4px}
 .f label{font-size:12px;color:var(--muted);font-weight:600}
-.f input[type=text],.f input[type=number]{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:12px;font:inherit;font-size:16px}
+.f input[type=text],.f input[type=number],.f input[type=email],.f input[type=password]{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:12px;font:inherit;font-size:16px}
 .f input:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .seg{display:flex;gap:6px}
@@ -166,6 +166,23 @@ footer{font-size:12.5px;color:var(--muted);display:grid;gap:10px;padding-top:4px
 .sh{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .btn.sm{padding:8px 12px;font-size:14px;flex:none}
 [hidden]{display:none!important}
+.syncbox{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;resize:vertical;word-break:break-all}
+.syncbox:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.lock{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));overflow:auto}
+.lk-in{width:100%;max-width:320px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.lk-in h2{margin:0;font:400 28px/1.1 var(--f-display)}
+.dots{display:flex;gap:14px;margin:4px 0}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--teal);display:block}
+.dots i.on{background:var(--teal)}
+.lk-msg{min-height:20px;font-size:13.5px;color:var(--muted)}
+.pad{display:grid;grid-template-columns:repeat(3,76px);gap:12px;justify-content:center}
+.pad button{height:64px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:24px;font-weight:500}
+.pad button:active{background:var(--teal-soft)}
+.pad button:focus-visible,.lk-links button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.lk-links{min-height:28px}
+.lk-links button{border:0;background:none;color:var(--teal);font-weight:600;padding:6px 10px}
+.lk-acts{display:flex;gap:10px}
+.fbtns{display:flex;gap:10px;flex-wrap:wrap}
 .trash{width:30px;height:30px;border:0;background:none;color:var(--muted);display:grid;place-items:center;border-radius:8px;padding:0;justify-self:end}
 .trash:hover,.trash:active{color:var(--bad);background:var(--pink-soft)}
 .trash:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
@@ -175,6 +192,7 @@ footer{font-size:12.5px;color:var(--muted);display:grid;gap:10px;padding-top:4px
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
 @media (max-width:380px){.big{font-size:48px}.cols,.row,.grp{grid-template-columns:minmax(0,1fr) 68px 32px 28px;padding:0 10px}}
 </style>
+<script src="config.js"></script>
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -189,6 +207,7 @@ footer{font-size:12.5px;color:var(--muted);display:grid;gap:10px;padding-top:4px
 <main class="wrap" id="app"></main>
 <div id="layer"></div>
 <div id="toast" role="status" hidden></div>
+<div id="lock" class="lock" hidden></div>
 
 <script>
 (function(){
@@ -224,7 +243,7 @@ var S=(function(){
   if(!s||!s.months){s={months:{},cur:ym(new Date()),demo:true};}
   return s;
 })();
-function save(){store.set(JSON.stringify(S));}
+function save(noSync){if(!noSync)S.ts=Date.now();store.set(JSON.stringify(S));if(!noSync)schedulePush();}
 var CATS={fix:["Logement","Assurances","Compte commun","Abonnements","Crédits"],vari:["Courses","Essence","Resto","Shopping"]};
 function guess(sec,n){
   var s=n.toLowerCase();
@@ -375,7 +394,7 @@ function render(){
     '<section class="kpi"><h3>Économie</h3><div class="pig"><svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="22" cy="28" rx="16" ry="12" fill="var(--teal)"/><circle cx="36" cy="22" r="6" fill="var(--teal)"/><path d="M33 14l3 4 3-4z" fill="var(--teal)"/><rect x="12" y="36" width="4" height="6" rx="2" fill="var(--teal)"/><rect x="26" y="36" width="4" height="6" rx="2" fill="var(--teal)"/><rect x="16" y="13" width="12" height="3" rx="1.5" fill="var(--bg)"/><circle cx="37" cy="21" r="1.2" fill="var(--bg)"/></svg><div><div class="v num">'+eur(Math.max(0,c.resteP))+'</div></div></div><div class="s" style="margin-top:6px">ce qu\'il reste après les dépenses</div></section></div>');
   parts.push(blockHTML("inc",m,c),blockHTML("fix",m,c),blockHTML("vari",m,c));
   parts.push(donutHTML(c),barsHTML(m),evoHTML());
-  parts.push('<footer><div>Tes données restent dans ce navigateur, sur cet appareil. Ouvre la page toujours dans le même navigateur pour les retrouver.</div></footer>');
+  parts.push('<footer><div>Tes données restent dans ce navigateur, sur cet appareil. Ouvre la page toujours dans le même navigateur pour les retrouver.</div><div class="fbtns">'+(hasPin()?'<button class="btn" type="button" data-lock="now">Verrouiller</button><button class="btn" type="button" data-lock="change">Changer le code</button>':'<button class="btn" type="button" data-lock="change">Créer un code</button>')+(syncOn()?'<button class="btn" type="button" data-sync="cloud">Synchronisation'+(sbUser?' ✓':'')+'</button>':'')+'<button class="btn" type="button" data-sync="out">Exporter mes données</button><button class="btn" type="button" data-sync="in">Importer</button></div></footer>');
   document.getElementById("app").innerHTML=parts.join("");
 }
 
@@ -500,13 +519,243 @@ document.getElementById("layer").addEventListener("change",function(e){
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&edit)closeSheet();});
 function shift(dm){
   var d=S.cur.split("-"),dt=new Date(+d[0],+d[1]-1+dm,1);
-  S.cur=ym(dt);ensure(S.cur);save();render();window.scrollTo(0,0);
+  S.cur=ym(dt);ensure(S.cur);save(true);render();window.scrollTo(0,0);
 }
 document.getElementById("toast").addEventListener("click",function(e){if(e.target.closest("[data-act=undo]"))undoDelete();});
 document.getElementById("prev").addEventListener("click",function(){shift(-1);});
 document.getElementById("next").addEventListener("click",function(){shift(1);});
 
-ensure(S.cur);save();render();
+ensure(S.cur);save(true);
+
+/* ---------- transfert vers un autre appareil ---------- */
+function encodeData(){
+  var j=JSON.stringify({months:S.months,cats:S.cats||{},demo:!!S.demo});
+  return "BUDGET1:"+btoa(unescape(encodeURIComponent(j)));
+}
+function sanitize(o){
+  if(!o||typeof o.months!=="object"||!o.months)return null;
+  var ks=Object.keys(o.months);if(!ks.length)return null;
+  for(var i=0;i<ks.length;i++){
+    var m=o.months[ks[i]];if(!/^\d{4}-\d{2}$/.test(ks[i])||!m||typeof m!=="object")return null;
+    ["inc","fix","vari"].forEach(function(k){if(!Array.isArray(m[k]))m[k]=[];
+      m[k]=m[k].map(function(l){return {id:String(l.id||uid()),n:String(l.n||"Sans nom").slice(0,40),p:num(l.p),a:0,t:l.t==="p"?"p":"o",c:l.c?String(l.c).slice(0,24):undefined,paid:!!l.paid};});});
+  }
+  return o;
+}
+function decodeData(s){
+  s=String(s||"").trim();
+  if(s.indexOf("BUDGET1:")!==0)return null;
+  try{return sanitize(JSON.parse(decodeURIComponent(escape(atob(s.slice(8).replace(/\s+/g,""))))));}catch(e){return null;}
+}
+function openSync(mode){
+  if(mode==="cloud"){openCloud();return;}
+  var h='<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="Transfert des données">';
+  if(mode==="out"){
+    h+='<h3>Exporter mes données</h3><p class="hint">Copie ce code et envoie-le-toi (message, e-mail, note). Sur l\'autre appareil, ouvre l\'appli, va en bas de page, touche « Importer » et colle-le. Garde ce code pour toi : il contient tout ton budget.</p>'+
+      '<textarea id="sync-code" class="syncbox" rows="5" readonly></textarea><div class="hint" id="sync-msg" role="status"></div>'+
+      '<div class="acts"><button class="btn" type="button" data-act="cancel">Fermer</button><button class="btn primary" type="button" data-sy="copy">Copier le code</button></div>';
+  }else{
+    h+='<h3>Importer des données</h3><p class="hint">Colle ici le code copié depuis l\'autre appareil. Tes données actuelles sur cet appareil seront remplacées.</p>'+
+      '<textarea id="sync-in" class="syncbox" rows="5" placeholder="BUDGET1:…" autocomplete="off"></textarea><div class="hint" id="sync-msg" role="status"></div>'+
+      '<div class="acts"><button class="btn" type="button" data-act="cancel">Annuler</button><button class="btn primary" type="button" data-sy="import" id="sync-go">Importer</button></div>';
+  }
+  h+='</div></div>';
+  document.getElementById("layer").innerHTML=h;
+  if(mode==="out"){var ta=document.getElementById("sync-code");ta.value=encodeData();}
+}
+document.getElementById("layer").addEventListener("click",function(e){
+  var b=e.target.closest("[data-sy]");if(!b)return;
+  var a=b.getAttribute("data-sy"),msg=document.getElementById("sync-msg");
+  if(a==="copy"){
+    var ta=document.getElementById("sync-code");ta.focus();ta.select();
+    var ok=false;
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(ta.value).then(function(){msg.textContent="Code copié.";},function(){msg.textContent="Copie impossible ici : le code est sélectionné, copie-le à la main.";});
+    }else{try{ok=document.execCommand("copy");}catch(x){}msg.textContent=ok?"Code copié.":"Le code est sélectionné, copie-le à la main.";}
+  }else if(a==="import"){
+    var o=decodeData(document.getElementById("sync-in").value);
+    if(!o){msg.textContent="Code invalide. Vérifie qu'il commence par BUDGET1: et qu'il est complet.";b.removeAttribute("data-sure");b.textContent="Importer";return;}
+    if(b.getAttribute("data-sure")!=="1"){b.setAttribute("data-sure","1");b.textContent="Confirmer le remplacement";msg.textContent="Cela remplace tes données sur cet appareil.";return;}
+    S={months:o.months,cur:ym(new Date()),cats:o.cats||{},demo:!!o.demo};
+    ensure(S.cur);save();closeSheet();render();toast("Données importées",false);
+  }
+});
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-sync]");if(b)openSync(b.getAttribute("data-sync"));
+});
+
+/* ---------- synchronisation Supabase ---------- */
+var cfg=window.BUDGET_CONFIG||{},sb=null,sbUser=null,cloudMsg="",pushT=null,lastPull=0;
+function syncOn(){return !!(cfg.supabaseUrl&&cfg.supabaseAnonKey);}
+function setCloudMsg(m){cloudMsg=m;var el=document.getElementById("cloud-msg");if(el)el.textContent=m;}
+function hhmm(){var d=new Date();return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);}
+function payload(){return {months:S.months,cats:S.cats||{},demo:!!S.demo};}
+function applyRemote(d,ts){
+  var o=sanitize(d);if(!o)return false;
+  S.months=o.months;S.cats=o.cats||{};S.demo=!!o.demo;S.ts=ts;ensure(S.cur);save(true);return true;
+}
+function pushNow(){
+  return sb.from("budgets").upsert({user_id:sbUser.id,data:payload(),updated_at:new Date(S.ts||Date.now()).toISOString()}).then(function(r){
+    if(r.error)throw r.error;setCloudMsg("Synchronisé à "+hhmm()+".");
+  });
+}
+function pullPush(){
+  if(!sb||!sbUser)return Promise.resolve();
+  lastPull=Date.now();setCloudMsg("Synchronisation…");
+  return sb.from("budgets").select("data,updated_at").eq("user_id",sbUser.id).maybeSingle().then(function(r){
+    if(r.error)throw r.error;
+    var row=r.data,rts=row?new Date(row.updated_at).getTime():0,lts=S.ts||0;
+    if(row&&rts>lts){
+      if(applyRemote(row.data,rts)){if(lockEl.hidden)render();setCloudMsg("Données récupérées à "+hhmm()+".");}
+      else setCloudMsg("Les données du cloud sont illisibles.");
+      return;
+    }
+    if(!row||lts>rts)return pushNow();
+    setCloudMsg("À jour à "+hhmm()+".");
+  }).catch(function(e){setCloudMsg("Erreur de synchronisation : "+(e&&e.message?e.message:e));});
+}
+function schedulePush(){if(!sb||!sbUser)return;clearTimeout(pushT);pushT=setTimeout(pullPush,1500);}
+function loadLib(cb){
+  if(window.supabase&&window.supabase.createClient){cb();return;}
+  var s=document.createElement("script");
+  s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
+  s.onload=cb;s.onerror=function(){setCloudMsg("Bibliothèque de synchronisation introuvable (hors ligne ?).");};
+  document.head.appendChild(s);
+}
+function initSync(){
+  if(!syncOn())return;
+  loadLib(function(){
+    try{sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);}catch(e){return;}
+    sb.auth.getSession().then(function(r){
+      sbUser=(r.data&&r.data.session)?r.data.session.user:null;
+      if(sbUser&&lockEl.hidden)pullPush();
+    });
+  });
+}
+function openCloud(){
+  var h='<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="Synchronisation"><h3>Synchronisation</h3>';
+  if(!sb){
+    h+='<p class="hint">La synchronisation n\'est pas prête. Vérifie ta connexion, puis rouvre cette fenêtre.</p><div class="acts"><button class="btn" type="button" data-act="cancel">Fermer</button></div>';
+  }else if(sbUser){
+    h+='<p class="hint">Connecté avec <b>'+esc(sbUser.email||"")+'</b>. Ton budget se synchronise tout seul entre tes appareils connectés au même compte.</p><div class="hint" id="cloud-msg" role="status">'+esc(cloudMsg)+'</div>'+
+       '<div class="acts"><button class="btn" type="button" data-cl="out">Se déconnecter</button><button class="btn primary" type="button" data-cl="sync">Synchroniser</button></div><button class="btn" type="button" data-act="cancel">Fermer</button>';
+  }else{
+    h+='<p class="hint">Crée un compte (ou connecte-toi) pour retrouver ton budget sur tous tes appareils. Tes données ne sont visibles que de toi.</p>'+
+       '<div class="f"><label for="c-mail">E-mail</label><input type="email" id="c-mail" autocomplete="email" inputmode="email"></div>'+
+       '<div class="f"><label for="c-pass">Mot de passe (6 caractères minimum)</label><input type="password" id="c-pass" autocomplete="current-password"></div>'+
+       '<div class="hint" id="cloud-msg" role="status">'+esc(cloudMsg)+'</div>'+
+       '<div class="acts"><button class="btn" type="button" data-cl="signup">Créer un compte</button><button class="btn primary" type="button" data-cl="signin">Se connecter</button></div><button class="btn" type="button" data-act="cancel">Fermer</button>';
+  }
+  h+='</div></div>';
+  document.getElementById("layer").innerHTML=h;
+}
+document.getElementById("layer").addEventListener("click",function(e){
+  var b=e.target.closest("[data-cl]");if(!b||!sb)return;
+  var a=b.getAttribute("data-cl");
+  if(a==="out"){sb.auth.signOut().then(function(){sbUser=null;cloudMsg="";openCloud();});return;}
+  if(a==="sync"){pullPush();return;}
+  var mail=document.getElementById("c-mail").value.trim(),pass=document.getElementById("c-pass").value;
+  if(!mail||pass.length<6){setCloudMsg("Entre ton e-mail et un mot de passe d'au moins 6 caractères.");return;}
+  setCloudMsg("Connexion…");
+  var q=a==="signup"?sb.auth.signUp({email:mail,password:pass}):sb.auth.signInWithPassword({email:mail,password:pass});
+  q.then(function(r){
+    if(r.error){setCloudMsg(r.error.message);return;}
+    var s=r.data&&r.data.session;
+    if(!s){setCloudMsg("Compte créé. Confirme ton e-mail avec le lien reçu, puis reviens te connecter.");return;}
+    sbUser=s.user;cloudMsg="";openCloud();pullPush();
+  }).catch(function(x){setCloudMsg("Erreur : "+(x&&x.message?x.message:x));});
+});
+
+/* ---------- code d'acces personnel ---------- */
+var PK="budget-douceur-pin-v1",pinRec=null,lmode="unlock",buf="",first="",fails=0,until=0,hiddenAt=0,canCancel=false,lmsg="";
+var lockEl=document.getElementById("lock");
+function readPin(){try{var r=localStorage.getItem(PK);return r?JSON.parse(r):null;}catch(e){return null;}}
+function writePin(v){try{localStorage.setItem(PK,JSON.stringify(v));}catch(e){}}
+function hasPin(){return !!(pinRec&&!pinRec.off);}
+function fb(s){var h1=0xdeadbeef,h2=0x41c6ce57,i,c;for(i=0;i<s.length;i++){c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return (4294967296*(2097151&h2)+(h1>>>0)).toString(16);}
+function hashWith(alg,s){
+  if(alg==="s256"&&window.crypto&&crypto.subtle&&window.TextEncoder){
+    return crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ("0"+x.toString(16)).slice(-2);}).join("");});
+  }
+  return Promise.resolve(fb(s));
+}
+function bestAlg(){return (window.crypto&&crypto.subtle&&window.TextEncoder)?"s256":"fb";}
+function paintLock(){
+  var title=lmode==="unlock"?"Entre ton code":(lmode==="confirm"?"Confirme ton code":(lmode==="forgot"?"Code oublié ?":"Crée ton code"));
+  var h='<div class="lk-in"><div class="brand">Mon budget</div><h2>'+title+'</h2>';
+  if(lmode==="forgot"){
+    h+='<p class="lk-msg">Pour te protéger, le code ne peut pas être retrouvé. Tu peux tout effacer (données et code) et repartir de zéro sur cet appareil.</p>'+
+       '<div class="lk-acts"><button class="btn" type="button" data-lk="back">Retour</button><button class="btn danger" type="button" data-lk="wipe">Tout effacer</button></div></div>';
+    lockEl.innerHTML=h;return;
+  }
+  h+='<div class="dots" aria-hidden="true">';for(var i=0;i<4;i++)h+='<i'+(i<buf.length?' class="on"':'')+'></i>';h+='</div>';
+  h+='<div class="lk-msg" role="status">'+(lmsg||(lmode==="create"?"4 chiffres, que toi seul connais. Chaque personne choisit le sien.":""))+'</div><div class="pad">';
+  for(var d=1;d<=9;d++)h+='<button type="button" data-k="'+d+'">'+d+'</button>';
+  h+='<span></span><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="Effacer">⌫</button></div><div class="lk-links">';
+  if(lmode==="unlock")h+='<button type="button" data-lk="forgot">Code oublié ?</button>';
+  if(lmode!=="unlock"&&canCancel)h+='<button type="button" data-lk="cancel">Annuler</button>';
+  if(lmode!=="unlock"&&!canCancel)h+='<button type="button" data-lk="skip">Continuer sans code</button>';
+  h+='</div></div>';
+  lockEl.innerHTML=h;
+}
+function showLock(){lockEl.hidden=false;paintLock();}
+function unlockApp(){lockEl.hidden=true;lockEl.innerHTML="";buf="";lmsg="";render();window.scrollTo(0,0);if(sb&&sbUser)pullPush();}
+function lockNow(){closeSheet();document.getElementById("app").innerHTML="";document.getElementById("toast").hidden=true;lmode="unlock";buf="";lmsg="";canCancel=false;showLock();}
+function submitCode(){
+  var code=buf;buf="";
+  if(lmode==="create"){first=code;lmode="confirm";lmsg="";paintLock();return;}
+  if(lmode==="confirm"){
+    if(code!==first){lmode="create";first="";lmsg="Les deux codes sont différents. Recommence.";paintLock();return;}
+    var salt=uid()+uid(),alg=bestAlg();
+    hashWith(alg,salt+code).then(function(h){pinRec={salt:salt,alg:alg,hash:h};writePin(pinRec);canCancel=false;unlockApp();});
+    return;
+  }
+  hashWith(pinRec.alg,pinRec.salt+code).then(function(h){
+    if(h===pinRec.hash){fails=0;unlockApp();return;}
+    fails++;
+    if(fails>=5){fails=0;until=Date.now()+30000;lmsg="Trop d'essais. Réessaie dans 30 secondes.";}else lmsg="Code incorrect.";
+    paintLock();
+  });
+}
+function pressKey(k){
+  if(lockEl.hidden||lmode==="forgot")return;
+  if(Date.now()<until){lmsg="Trop d'essais. Réessaie dans "+Math.ceil((until-Date.now())/1000)+" s.";paintLock();return;}
+  if(k==="del"){buf=buf.slice(0,-1);lmsg="";paintLock();return;}
+  if(buf.length>=4)return;
+  buf+=k;lmsg="";paintLock();
+  if(buf.length===4)setTimeout(submitCode,140);
+}
+lockEl.addEventListener("click",function(e){
+  var k=e.target.closest("[data-k]");if(k){pressKey(k.getAttribute("data-k"));return;}
+  var l=e.target.closest("[data-lk]");if(!l)return;
+  var a=l.getAttribute("data-lk");
+  if(a==="forgot"){lmode="forgot";paintLock();}
+  else if(a==="back"){lmode="unlock";paintLock();}
+  else if(a==="wipe"){try{localStorage.removeItem(KEY);localStorage.removeItem(PK);}catch(x){}location.reload();}
+  else if(a==="cancel"){unlockApp();}
+  else if(a==="skip"){pinRec={off:true};writePin(pinRec);unlockApp();}
+});
+document.addEventListener("keydown",function(e){
+  if(lockEl.hidden)return;
+  if(/^[0-9]$/.test(e.key))pressKey(e.key);else if(e.key==="Backspace")pressKey("del");
+});
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-lock]");if(!b)return;
+  if(b.getAttribute("data-lock")==="now")lockNow();
+  else{lmode="create";first="";buf="";lmsg="";canCancel=true;showLock();}
+});
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden){hiddenAt=Date.now();return;}
+  if(hasPin()&&hiddenAt&&lockEl.hidden&&Date.now()-hiddenAt>120000)lockNow();
+  else if(sbUser&&lockEl.hidden&&Date.now()-lastPull>30000)pullPush();
+});
+pinRec=readPin();
+if(!pinRec){lmode="create";canCancel=false;showLock();}
+else if(pinRec.off){unlockApp();}
+else{lmode="unlock";showLock();}
+initSync();
 })();
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});
