@@ -135,6 +135,8 @@ main{display:flex;flex-direction:column;gap:14px;padding-block:14px 40px}
 .legend div{display:flex;align-items:center;gap:8px;justify-content:space-between}
 .legend span{display:flex;align-items:center;gap:8px}
 .legend b{white-space:nowrap}
+.legend small{font-weight:500;color:var(--muted);margin-left:4px}
+.add.soft{color:var(--muted);font-weight:500}
 .dot{width:10px;height:10px;border-radius:50%;flex:none}
 svg text{fill:var(--muted);font:11px var(--f-body)}
 .chartnote{font-size:12px;color:var(--muted);margin-top:6px}
@@ -255,7 +257,7 @@ function seedMonth(){
       L("Internet",30,"o","Abonnements"),L("Téléphone",10,"o","Abonnements"),L("Spotify et sport",30,"p","Abonnements"),
       L("Crédit voiture",170,"o","Crédits")],
     vari:[L("Courses",350,"o","Courses"),L("Essence",100,"o","Essence"),L("Restaurant & livraison",140,"p","Resto"),L("Shopping",110,"p","Shopping"),L("Beauté",50,"p","Autre")],
-    bud:{"Courses":400,"Essence":100,"Resto":100,"Shopping":100}
+    bud:{"Courses":400,"Essence":100,"Resto":100,"Shopping":100,"Livres":30}
   };
 }
 function ym(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
@@ -266,7 +268,7 @@ var S=(function(){
   return s;
 })();
 function save(noSync){if(!noSync)S.ts=Date.now();store.set(JSON.stringify(S));if(!noSync)schedulePush();}
-var CATS={fix:["Logement","Assurances","Compte commun","Abonnements","Crédits"],vari:["Courses","Essence","Resto","Shopping"]};
+var CATS={fix:["Logement","Assurances","Compte commun","Abonnements","Crédits"],vari:["Courses","Essence","Resto","Shopping","Livres"]};
 function guess(sec,n){
   var s=n.toLowerCase();
   if(sec==="fix"){
@@ -281,6 +283,7 @@ function guess(sec,n){
   if(/essence|carbur/.test(s))return "Essence";
   if(/resto|restau|livraison/.test(s))return "Resto";
   if(/shopping|vêt|vet/.test(s))return "Shopping";
+  if(/livre|librairie|bouquin/.test(s))return "Livres";
   return "Autre";
 }
 function catList(sec){
@@ -353,14 +356,13 @@ function blockHTML(sec,m,c){
   return '<section class="block '+SEC[sec].cls+'"><div class="bh"><h2>'+SEC[sec].t+'</h2><span class="tot num">'+eur(tot)+'</span></div>'+
     '<div class="bsum"><span>'+(sec==="inc"?"À recevoir":"Reste à payer")+' <b class="num">'+eur(todo)+'</b></span><span>'+(sec==="inc"?"Reçu":"Passé")+' <b class="num">'+eur(done)+'</b></span></div>'+
     '<div class="cols"><span>'+(sec==="inc"?"Source":"Catégorie")+'</span><span>Montant</span><span title="Passé sur le compte">Passé</span><span></span></div>'+rows+
-    '<button class="add" data-add="'+sec+'">+ '+SEC[sec].add+'</button></section>';
+    '<button class="add" data-add="'+sec+'">+ '+SEC[sec].add+'</button>'+(sec==="vari"?'<button class="add soft" type="button" data-reset="vari">Remettre tous les montants à 0</button>':"")+'</section>';
 }
 
 function donutHTML(c){
-  var inc=c.incP>0?c.incP:Math.max(1,c.depP);
-  var over=c.depP>inc;
-  var total=over?c.depP:inc;
-  var parts=[{v:c.fixP,col:"var(--pink-ink)",n:"Dépenses fixes"},{v:c.varP,col:"var(--lav-ink)",n:"Dépenses variables"},{v:Math.max(0,c.resteP),col:"var(--blue-ink)",n:"Reste à dépenser"}];
+  var total=Math.max(c.incP,c.depP,1);
+  var over=c.incP>0&&c.depP>c.incP;
+  var parts=[{v:c.fixP,col:"var(--pink-ink)",n:"Dépenses fixes"},{v:c.varP,col:"var(--lav-ink)",n:"Dépenses variables"},{v:Math.max(0,c.resteP),col:"var(--blue-ink)",n:"Reste libre"}];
   var R=46,C=2*Math.PI*R,off=0,svg='<svg width="124" height="124" viewBox="0 0 124 124" role="img" aria-label="Répartition du budget"><g transform="rotate(-90 62 62)"><circle cx="62" cy="62" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="18"/>';
   parts.forEach(function(p){
     if(p.v<=0)return;
@@ -368,9 +370,11 @@ function donutHTML(c){
     svg+='<circle cx="62" cy="62" r="'+R+'" fill="none" stroke="'+p.col+'" stroke-width="18" stroke-dasharray="'+len.toFixed(2)+' '+(C-len).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'"/>';
     off+=len;
   });
-  svg+='</g><text x="62" y="60" text-anchor="middle" style="font-size:20px;fill:var(--ink)">'+Math.round(c.depP/Math.max(1,c.incP)*100)+'%</text><text x="62" y="76" text-anchor="middle">du revenu</text></svg>';
-  var leg='<div class="legend">'+parts.map(function(p){return '<div><span><i class="dot" style="background:'+p.col+'"></i>'+p.n+'</span><b class="num">'+eur(p.v)+'</b></div>';}).join("")+'</div>';
-  return '<section class="card"><h2>Répartition du budget</h2><div class="donut">'+svg+leg+'</div>'+(over?'<div class="chartnote" style="color:var(--bad)">Les dépenses prévues dépassent les revenus de '+eur(c.depP-c.incP)+'.</div>':"")+'</section>';
+  var dep=eur(c.depP);
+  svg+='</g><text x="62" y="62" text-anchor="middle" style="font-size:'+(dep.length>7?14:17)+'px;fill:var(--ink)">'+dep+'</text><text x="62" y="78" text-anchor="middle">de dépenses</text></svg>';
+  var leg='<div class="legend">'+parts.map(function(p){return '<div><span><i class="dot" style="background:'+p.col+'"></i>'+p.n+'</span><b class="num">'+eur(p.v)+' <small>'+Math.round(p.v/total*100)+' %</small></b></div>';}).join("")+'</div>';
+  var note=over?'<div class="chartnote" style="color:var(--bad)">Les dépenses dépassent les revenus de '+eur(c.depP-c.incP)+'.</div>':(c.incP<=0&&c.depP>0?'<div class="chartnote">Saisis tes revenus pour voir la part de chaque poste.</div>':"");
+  return '<section class="card"><h2>Répartition du budget</h2><div class="donut">'+svg+leg+'</div>'+note+'<div class="chartnote">Les pourcentages sont calculés sur '+(c.incP>0&&!over?"tes revenus":"le total des dépenses")+'.</div></section>';
 }
 function barsHTML(m){
   var agg={};
@@ -518,6 +522,11 @@ function togglePaid(sec,id){
 var app=document.getElementById("app");
 app.addEventListener("click",function(e){
   var t=e.target;
+  var rs=t.closest("[data-reset]");
+  if(rs){
+    if(rs.getAttribute("data-sure")!=="1"){rs.setAttribute("data-sure","1");rs.textContent="Confirmer : tout remettre à 0 ?";return;}
+    cur().vari.forEach(function(l){l.p=0;l.a=0;l.paid=false;});save();render();toast("Dépenses variables remises à 0",false);return;
+  }
   var dl=t.closest("[data-del]");
   if(dl){e.stopPropagation();var d2=dl.getAttribute("data-del").split(":");deleteLine(d2[0],d2[1]);return;}
   var p=t.closest("[data-paid]");
