@@ -302,7 +302,10 @@ function ensure(key){
   var m;
   if(prev){
     m=JSON.parse(JSON.stringify(S.months[prev]));
-    ["inc","fix","vari"].forEach(function(k){m[k].forEach(function(l){l.id=uid();l.a=0;l.paid=false;});});
+    ["inc","fix","vari"].forEach(function(k){m[k].forEach(function(l){
+      l.id=uid();l.a=0;l.paid=false;
+      if(k!=="fix")l.p=0;
+    });});
   }else m=seedMonth();
   S.months[key]=m;return m;
 }
@@ -316,6 +319,7 @@ function calc(m){
   c.resteP=c.incP-c.depP;
   c.passe=sum(all.filter(isPaid),amt);
   c.venir=c.depP-c.passe;
+  c.dispo=c.incP-c.passe;
   return c;
 }
 
@@ -387,8 +391,8 @@ function barsHTML(m){
 }
 function evoHTML(){
   var y=S.cur.slice(0,4),pts=[],i,vals=[];
-  for(i=1;i<=12;i++){var k=y+"-"+String(i).padStart(2,"0");if(S.months[k]){var c=calc(S.months[k]);pts.push({i:i,v:c.resteP});vals.push(c.resteP);}}
-  if(pts.length<2)return '<section class="card"><h2>Évolution sur l\'année</h2><div class="chartnote">Passe au mois suivant avec la flèche en haut. La courbe du reste à dépenser apparaît dès deux mois renseignés.</div></section>';
+  for(i=1;i<=12;i++){var k=y+"-"+String(i).padStart(2,"0");if(S.months[k]){var c=calc(S.months[k]);if(c.incP>0){pts.push({i:i,v:c.resteP});vals.push(c.resteP);}}}
+  if(pts.length<2)return '<section class="card"><h2>Évolution sur l\'année</h2><div class="chartnote">Passe au mois suivant avec la flèche en haut. La courbe apparaît dès que deux mois ont des revenus saisis.</div></section>';
   var W=340,H=150,l=34,r=10,t=14,b=24,mn=Math.min.apply(null,vals.concat([0])),mx=Math.max.apply(null,vals.concat([1]));
   var span=mx-mn||1;
   function X(i){return l+(i-1)/11*(W-l-r);}
@@ -401,7 +405,7 @@ function evoHTML(){
   svg+='<path d="'+area+'" fill="var(--teal-soft)"/><path d="'+d+'" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round"/>';
   pts.forEach(function(p){var cu=(String(p.i).padStart(2,"0")===S.cur.slice(5));svg+='<circle cx="'+X(p.i).toFixed(1)+'" cy="'+Y(p.v).toFixed(1)+'" r="'+(cu?5:3)+'" fill="'+(cu?"var(--teal)":"var(--card)")+'" stroke="var(--teal)" stroke-width="2"/>';});
   svg+='</svg>';
-  return '<section class="card"><h2>Évolution sur l\'année</h2>'+svg+'<div class="chartnote">Reste à dépenser prévu, mois par mois, en euros.</div></section>';
+  return '<section class="card"><h2>Évolution sur l\'année</h2>'+svg+'<div class="chartnote">Reste libre une fois tout payé (revenus − dépenses), mois par mois, en euros.</div></section>';
 }
 
 function budgetHTML(m,c){
@@ -433,8 +437,8 @@ function render(){
   var d=S.cur.split("-");
   document.getElementById("mlabel").textContent=MOIS[+d[1]-1]+" "+d[0];
   if(S.demo)parts.push('<div class="demo"><span>Chiffres d\'exemple. Remplace-les par les tiens.</span><button data-act="clear">Tout vider</button></div>');
-  parts.push('<section class="hero"><div class="eyebrow">Reste à dépenser</div><div class="big num'+(c.resteP<0?" neg":"")+'">'+eur(c.resteP)+'</div><div class="sub">revenus − dépenses</div>'+
-    '<div class="fore"><div><span>Dépenses à venir</span><b class="num">'+eur(c.venir)+'</b></div><div><span>Déjà passées sur le compte</span><b class="num">'+eur(c.passe)+'</b></div></div></section>');
+  parts.push('<section class="hero"><div class="eyebrow">Disponible sur le compte</div><div class="big num'+(c.dispo<0?" neg":"")+'">'+eur(c.dispo)+'</div><div class="sub">revenus − dépenses déjà passées</div>'+
+    '<div class="fore"><div><span>Reste à payer</span><b class="num">'+eur(c.venir)+'</b></div><div><span>Libre une fois tout payé</span><b class="num'+(c.resteP<0?" neg":"")+'">'+eur(c.resteP)+'</b></div></div></section>');
   var cons=c.depP>0?Math.round(c.passe/c.depP*100):0;
   parts.push('<div class="kpis"><section class="kpi"><h3>Dépenses passées</h3><div class="v num">'+cons+'%</div><div class="meter"><i style="width:'+Math.min(100,cons)+'%"></i></div><div class="s num">'+eur(c.passe)+' sur '+eur(c.depP)+'</div></section>'+
     '<section class="kpi"><h3>Économie</h3><div class="pig"><svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="22" cy="28" rx="16" ry="12" fill="var(--teal)"/><circle cx="36" cy="22" r="6" fill="var(--teal)"/><path d="M33 14l3 4 3-4z" fill="var(--teal)"/><rect x="12" y="36" width="4" height="6" rx="2" fill="var(--teal)"/><rect x="26" y="36" width="4" height="6" rx="2" fill="var(--teal)"/><rect x="16" y="13" width="12" height="3" rx="1.5" fill="var(--bg)"/><circle cx="37" cy="21" r="1.2" fill="var(--bg)"/></svg><div><div class="v num">'+eur(Math.max(0,c.resteP))+'</div></div></div><div class="s" style="margin-top:6px">ce qu\'il reste après les dépenses</div></section></div>');
